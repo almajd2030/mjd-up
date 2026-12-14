@@ -1,0 +1,13 @@
+node_modules/
+data/
+build/
+*.log
+tunnel.log
+tests/shots/
+tests/*-results.json
+.env
+*.pem
+*.key
+*.jks
+server.pid
+*.pid

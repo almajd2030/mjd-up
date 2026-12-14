@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#070B14">
+<title>MJD Up</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="/fonts/cairo.css">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div id="net" class="netbar" hidden>مفيش اتصال بالسيرفر… بحاول أرجع</div>
+<div id="toast" class="toast" hidden></div>
+
+<section id="auth" class="screen auth">
+  <div class="auth-glow"></div>
+  <div class="brand">
+    <div class="mark"><img src="/icons/mark.png" alt=""></div>
+    <h1 dir="ltr" class="wordmark">MJD Up</h1>
+    <p class="tag">رسايل · فويس · فيديو · مكالمات</p>
+  </div>
+  <div class="card">
+    <div class="tabs">
+      <button class="tab active" data-mode="login" type="button">دخول</button>
+      <button class="tab" data-mode="register" type="button">حساب جديد</button>
+    </div>
+    <form id="authForm" autocomplete="on">
+      <label id="nameWrap" hidden>الاسم اللي يظهر لأصحابك
+        <input id="displayName" type="text" autocomplete="name" placeholder="محمود سليم">
+      </label>
+      <label>رقم الموبايل مع مفتاح الدولة
+        <div class="phone-row">
+          <select id="cc" aria-label="مفتاح الدولة"></select>
+          <input id="phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="1012345678" required>
+        </div>
+      </label>
+      <label>كلمة السر
+        <input id="password" type="password" autocomplete="current-password" placeholder="٦ حروف على الأقل" required>
+      </label>
+      <label id="inviteWrap" hidden>كود الدعوة
+        <input id="invite" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="الكود اللي وصلك" maxlength="12">
+      </label>
+      <details id="adv">
+        <summary>عنوان السيرفر (اختياري)</summary>
+        <label>لو التطبيق مش متحمّل من نفس السيرفر
+          <input id="serverUrl" type="url" placeholder="https://192.168.1.20:8443">
+        </label>
+      </details>
+      <button id="authBtn" class="primary" type="submit">دخول</button>
+      <p id="authErr" class="err" hidden></p>
+    </form>
+  </div>
+  <p class="foot">نسخة تجربة خاصة · أرقام تجريبية بس · مفيش نشر ولا اشتراك</p>
+</section>
+
+<section id="list" class="screen list" hidden>
+  <header class="topbar">
+    <div class="me">
+      <div class="avatar" id="meAvatar">م</div>
+      <div class="me-text">
+        <div class="me-name" id="meName">—</div>
+        <div class="me-sub"><span class="live"></span><span id="mePhone" dir="ltr">—</span></div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button id="btnSettings" class="icon" title="إعدادات" aria-label="إعدادات">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M19.4 13.5a7.7 7.7 0 0 0 0-3l2-1.2-2-3.4-2.1 1a7.6 7.6 0 0 0-2.6-1.5L14.3 3H9.7l-.4 2.4A7.6 7.6 0 0 0 6.7 6.9l-2.1-1-2 3.4 2 1.2a7.7 7.7 0 0 0 0 3l-2 1.2 2 3.4 2.1-1a7.6 7.6 0 0 0 2.6 1.5l.4 2.4h4.6l.4-2.4a7.6 7.6 0 0 0 2.6-1.5l2.1 1 2-3.4-2-1.2Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+  </header>
+  <div class="quick-actions">
+    <button id="btnNewChat" class="qa qa-chat">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h7A2.5 2.5 0 0 1 16 6.5v4A2.5 2.5 0 0 1 13.5 13H9l-3.5 3v-3H6.5A2.5 2.5 0 0 1 4 10.5v-4Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M18 9.5h.5A2.5 2.5 0 0 1 21 12v3.5A2.5 2.5 0 0 1 18.5 18H18v3l-3.2-3H14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" opacity=".55"/></svg>
+      <span>محادثة خاصة</span>
+    </button>
+    <button id="btnNewGroup" class="qa qa-group">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="3.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6S14 16 14.6 19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M17 7v6M14 10h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      <span>مجموعة جديدة</span>
+    </button>
+  </div>
+  <div class="list-head"><span>المحادثات</span><span id="onlineCount" class="pill"></span></div>
+  <div id="contacts" class="contacts"></div>
+  <div id="noContacts" class="empty" hidden>
+    <div class="empty-ico">◎</div>
+    مفيش محادثات لسه.<br>من الزراير اللي فوق: ابدأ محادثة خاصة، أو اعمل مجموعة.
+  </div>
+</section>
+
+<section id="chatEmpty" class="screen">
+  <div class="mark" style="width:56px;height:56px;opacity:.5"><img src="/icons/mark.png" alt=""></div>
+  <div>اختار محادثة من القايمة</div>
+</section>
+
+<section id="chat" class="screen chat" hidden>
+  <header class="topbar">
+    <button id="btnBack" class="icon" aria-label="رجوع">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <div class="chat-title">
+      <div class="me-name" id="chatName">—</div>
+      <div class="me-sub" id="chatSub">—</div>
+      <button class="e2ee-badge" id="btnE2EE" type="button" hidden>🔒 مشفّر</button>
+    </div>
+    <div class="top-actions">
+      <button id="btnCallAudio" class="icon call-a" title="مكالمة صوتية" aria-label="مكالمة صوتية">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5c.7 0 1.3.4 1.6 1l1.1 2.6c.3.7.1 1.4-.5 1.9l-.9.7c.8 1.7 2.2 3.1 3.9 3.9l.7-.9c.5-.6 1.2-.8 1.9-.5l2.6 1.1c.6.3 1 .9 1 1.6v2.4c0 1.1-.9 2-2 1.9C9.6 18.6 5.4 14.4 4.7 7.5c-.1-1.1.8-2 1.9-2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+      </button>
+      <button id="btnCallVideo" class="icon call-v" title="مكالمة فيديو" aria-label="مكالمة فيديو">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="12" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15 11l4.2-2.6c.6-.4 1.3 0 1.3.7v5.8c0 .7-.7 1.1-1.3.7L15 13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+  </header>
+  <div id="messages" class="messages"></div>
+  <div id="typing" class="typing" hidden><span class="dots"><i></i><i></i><i></i></span> <span id="typingWho">بيكتب…</span></div>
+  <div id="recHint" class="recbar" hidden>
+    <span class="recdot"></span>
+    <span id="recTime" class="rectime">0:00</span>
+    <span class="recwave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+    <span class="recnote">سيب الزرار عشان تبعت</span>
+  </div>
+  <form id="composer" class="composer">
+    <button type="button" id="btnAttach" class="sq" title="فيديو أو صورة" aria-label="مرفق">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    </button>
+    <div class="inputwrap"><input id="text" type="text" placeholder="اكتب رسالة…" autocomplete="off"></div>
+    <button type="button" id="btnMic" class="round mic" title="اضغط وسيب لتسجيل فويس" aria-label="تسجيل فويس">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+    </button>
+    <button id="btnSend" class="round send" type="submit" title="إرسال" aria-label="إرسال">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-3-6-7-2Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>
+    </button>
+  </form>
+  <input id="fileInput" type="file" accept="video/*,image/*" hidden>
+</section>
+
+<div id="callOverlay" class="call" hidden>
+  <div class="call-bg"></div>
+  <div class="call-ripple" id="callRipple"></div>
+  <div class="call-inner">
+    <div class="call-avatar" id="callAvatar">م</div>
+    <div class="call-name" id="callName">—</div>
+    <div class="call-state" id="callState">—</div>
+    <div class="call-code" id="callCode" hidden></div>
+    <div class="call-ident">
+      <div class="call-appname" id="callAppName" hidden></div>
+      <div class="call-phone" id="callPhone" dir="ltr" hidden></div>
+      <button id="btnCallerInfo" class="linkbtn" hidden>معلومات المتصل</button>
+    </div>
+    <video id="remoteVideo" class="remote" autoplay playsinline hidden></video>
+    <video id="localVideo" class="local" autoplay playsinline muted hidden></video>
+    <div class="call-actions">
+      <div class="cwrap" hidden id="muteWrap"><button id="btnMute" class="cbtn" aria-label="كتم"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button><span>كتم</span></div>
+      <div class="cwrap"><button id="btnAccept" class="cbtn accept" aria-label="رد"><svg viewBox="0 0 24 24"><path d="M6.6 3.5c.7 0 1.3.4 1.6 1l1.1 2.6c.3.7.1 1.4-.5 1.9l-.9.7c.8 1.7 2.2 3.1 3.9 3.9l.7-.9c.5-.6 1.2-.8 1.9-.5l2.6 1.1c.6.3 1 .9 1 1.6v2.4c0 1.1-.9 2-2 1.9C9.6 18.6 5.4 14.4 4.7 7.5c-.1-1.1.8-2 1.9-2Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg></button><span>رد</span></div>
+      <div class="cwrap"><button id="btnDecline" class="cbtn decline" aria-label="رفض"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><span>رفض</span></div>
+      <div class="cwrap"><button id="btnCam" class="cbtn" aria-label="الكاميرا" hidden><svg viewBox="0 0 24 24"><rect x="3" y="6" width="12" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15 11l4.2-2.6c.6-.4 1.3 0 1.3.7v5.8c0 .7-.7 1.1-1.3.7L15 13" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button><span>الكاميرا</span></div>
+      <div class="cwrap"><button id="btnHangup" class="cbtn decline" aria-label="إنهاء" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><span>إنهاء</span></div>
+    </div>
+  </div>
+</div>
+
+<div id="newChatSheet" class="sheet" hidden>
+  <div class="sheet-card">
+    <div class="sheet-grip"></div>
+    <h3>محادثة خاصة جديدة</h3>
+    <p class="sheet-note">المحادثة بينك وبين اللي تختاره بس — السيرفر بيرفض أي حد تاني يقراها.</p>
+    <div id="directoryList" class="picklist"></div>
+    <button id="btnCloseNewChat" class="primary">إلغاء</button>
+  </div>
+</div>
+
+<div id="newGroupSheet" class="sheet" hidden>
+  <div class="sheet-card">
+    <div class="sheet-grip"></div>
+    <h3>مجموعة جديدة</h3>
+    <label>اسم المجموعة
+      <input id="groupName" type="text" placeholder="مثال: فريق التصوير">
+    </label>
+    <p class="sheet-note">اختار الأعضاء (إنت بتتضاف تلقائي)</p>
+    <div id="groupMembers" class="picklist"></div>
+    <button id="btnCreateGroup" class="primary">إنشاء المجموعة</button>
+    <button id="btnCloseNewGroup" class="small">إلغاء</button>
+  </div>
+</div>
+
+<div id="cardSheet" class="sheet" hidden>
+  <div class="sheet-card">
+    <div class="sheet-grip"></div>
+    <h3 id="cardTitle">معلومات المتصل</h3>
+    <div id="cardBody" class="cardbody"></div>
+    <p class="sheet-note sec">دي معلومات صاحب الحساب اختار يشاركها معاك بنفسه. مفيش أي بحث بالرقم ولا ربط بحسابات تانية.</p>
+    <button id="btnCloseCard" class="primary">تم</button>
+  </div>
+</div>
+
+<div id="settingsSheet" class="sheet" hidden>
+  <div class="sheet-card">
+    <div class="sheet-grip"></div>
+    <h3>الإعدادات</h3>
+    <div class="row"><span>رقمك</span><code id="srvLabel">—</code></div>
+    <div class="row"><span>إشعارات الرنين (والتطبيق مقفول)</span><button id="btnPush" class="small">تفعيل</button></div>
+    <div class="row"><span>إشعار تجريبي</span><button id="btnPushTest" class="small">إرسال</button></div>
+    <div class="row"><span>الحساب</span><button id="btnLogout" class="small danger">خروج</button></div>
+    <div class="prof">
+      <h4>بطاقة التعريف (اختياري)</h4>
+      <p class="sheet-note">دي بيانات بتكتبها إنت، ومحدش يشوفها غير الناس اللي تختارهم تحت.</p>
+      <label>فيسبوك<input id="pfFacebook" type="url" placeholder="https://facebook.com/username"></label>
+      <label>واتساب<input id="pfWhatsapp" type="url" placeholder="https://wa.me/201000000000"></label>
+      <label>إيميل<input id="pfEmail" type="email" placeholder="name@example.com"></label>
+      <div class="sharepick">
+        <div class="sheet-note">تشاركها مع:</div>
+        <div id="shareList" class="picklist small-list"></div>
+      </div>
+      <button id="btnSaveProfile" class="small">حفظ البطاقة</button>
+    </div>
+    <div id="adminBlock" class="prof" hidden>
+      <h4>دعوات التجربة</h4>
+      <p class="sheet-note">التسجيل بدعوة بس. كل كود بيتستخدم مرة واحدة.</p>
+      <div class="row"><span>كود جديد</span><button id="btnMakeInvite" class="small">إنشاء كود</button></div>
+      <div id="inviteList" class="picklist small-list"></div>
+    </div>
+    <div class="prof">
+      <h4>حذف الحساب</h4>
+      <p class="sheet-note">بيشيل حسابك ورسايلك والملفات اللي رفعتها من السيرفر. مش بيرجع.</p>
+      <button id="btnDeleteAccount" class="small danger">حذف حسابي</button>
+    </div>
+    <p class="sheet-note sec">الخصوصية: الرسايل والفويس والفيديو والمكالمات مشفّرة <b>طرف لطرف</b>. السيرفر بيخزن نسخة مشفّرة ومش معاه المفاتيح، فالرسالة نفسها مش مقروءة عنده.</p>
+    <p class="sheet-note sec">اللي التشفير مش بيغطيه: مين بيكلم مين ووقت الكلام وحجم الملفات (السيرفر شايفهم)، وأعضاء المجموعة (السيرفر هو اللي بيضيفهم)، وإشعارات الموبايل (بتروح لخدمة الإشعارات من غير نص الرسالة). النسخة دي لسه تحت التجربة ومحصلتش مراجعة أمنية خارجية.</p>
+    <button id="btnCloseSettings" class="primary">تم</button>
+  </div>
+</div>
+<script src="/vendor/sodium.js"></script>
+<script src="/e2ee.js"></script>
+<script src="/e2ee-client.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+# Render blueprint for the MJD Up pilot: one free web service, one free Postgres.
+# The service keeps nothing on its own disk; every message, account and media file lives in
+# Postgres (see server/store.js), so a restart or a redeploy loses nothing.
+databases:
+  - name: mjd-up-db
+    plan: free
+    databaseName: mjdup
+    user: mjdup
+
+services:
+  - type: web
+    name: mjd-up
+    runtime: node
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: node server/index.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: WISAAL_INVITE_ONLY
+        value: "1"
+      - key: NODE_ENV
+        value: production
+      - key: WISAAL_DB_URL
+        fromDatabase:
+          name: mjd-up-db
+          property: connectionString
+      # set a long random value at creation, use it once to create the first admin,
+      # then delete it from the service environment
+      - key: WISAAL_BOOTSTRAP_TOKEN
+        sync: false
