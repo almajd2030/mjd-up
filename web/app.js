@@ -983,7 +983,7 @@ async function registerSW() {
 }
 async function pushState() {
   const el = $('#pushState');
-  if (!el) return null;
+  if (!el) return null;   // the status line may not be on screen; never throw for it
   if (!('serviceWorker' in navigator) || !('PushManager' in window)) { el.textContent = 'المتصفح ده مش بيدعم الإشعارات'; return null; }
   try {
     const reg = await navigator.serviceWorker.ready;
@@ -1188,12 +1188,26 @@ $('#btnDeleteAccount').addEventListener('click', async () => {
 
 $('#btnLogout').addEventListener('click', () => { localStorage.removeItem('wisaal.token'); localStorage.removeItem('wisaal.user'); location.reload(); });
 $('#btnPush').addEventListener('click', async (e) => {
-  try { await enablePush(); e.currentTarget.textContent = 'مفعّل على الجهاز ده'; pushState(); toast('الإشعارات اتفعّلت على الجهاز ده'); }
-  catch (err) { toastErr('الإشعارات: ' + err.message); }
+  // keep a handle: after an await, e.currentTarget is null and writing to it throws
+  const btn = e.currentTarget || $('#btnPush');
+  if (btn) btn.disabled = true;
+  try {
+    const out = await enablePush();
+    if (btn) btn.textContent = 'مفعّل على الجهاز ده';
+    pushState();
+    toast('الإشعارات اتفعّلت على الجهاز ده (' + ((out && out.devices) || 1) + ' جهاز)');
+  } catch (err) {
+    toastErr('الإشعارات: ' + (err && err.message ? err.message : 'مش عارف أفعّلها'));
+  } finally {
+    if (btn) btn.disabled = false;
+  }
 });
 $('#btnPushTest').addEventListener('click', async () => {
-  try { const out = await api('/api/push/test', { method: 'POST' }); toast('اتبعت ' + out.sent + ' إشعار'); }
-  catch (err) { toastErr(err.message); }
+  try {
+    const out = await api('/api/push/test', { method: 'POST' });
+    if (!out || !out.sent) toastErr('مفيش جهاز مفعّل على الحساب ده. دوس «تفعيل الإشعارات» الأول.');
+    else toast('اتبعت ' + out.sent + ' إشعار');
+  } catch (err) { toastErr(err && err.message ? err.message : 'مش عارف أبعت الإشعار'); }
 });
 
 /* notification deep link: /?call=<id>&from=<uid>&conv=<id>&answer=1&decline=1 */
