@@ -1,0 +1,21 @@
+# Staging for MJD Up: same code, separate service, separate data.
+# Free plan, no database: staging keeps its data in a file on the service's own disk, which is
+# wiped on every restart. That is deliberate - staging is for finding defects, not for keeping state,
+# and it means a test run can never touch the production database.
+services:
+  - type: web
+    name: mjd-up-staging
+    runtime: node
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: node server/index.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: WISAAL_INVITE_ONLY
+        value: "1"
+      - key: NODE_ENV
+        value: production
+      - key: WISAAL_DATA
+        value: /tmp/wisaal-data
+      - key: WISAAL_BOOTSTRAP_TOKEN
+        sync: false
