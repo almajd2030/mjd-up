@@ -1013,6 +1013,27 @@ async function copyText(s) {
     return ok;
   } catch (e) { return false; }
 }
+function normalisePhone(raw) {
+  let s = String(raw || '').trim().replace(/[\s\-().\u200e\u200f]/g, '');
+  if (!s || /[^\d+]/.test(s)) return null;
+  if (/^01[0125]\d{8}$/.test(s)) return '20' + s.slice(1);      // Egyptian mobile typed the local way
+  if (s.startsWith('+')) s = s.slice(1);
+  else if (s.startsWith('00')) s = s.slice(2);
+  else if (s.startsWith('0')) return null;                      // a local number that is not an Egyptian mobile
+  if (!/^\d{8,15}$/.test(s)) return null;
+  if (/^0+$/.test(s)) return null;
+  return s;
+}
+function sendInviteWhatsApp(code, phoneInput) {
+  const digits = normalisePhone(phoneInput && phoneInput.value);
+  if (!digits) {
+    toastErr('الرقم مش واضح. اكتبه بالشكل ده: 01012345678 أو بمفتاح الدولة: +201012345678');
+    if (phoneInput) phoneInput.focus();
+    return;
+  }
+  const url = 'https://wa.me/' + digits + '?text=' + encodeURIComponent(inviteText(code));
+  window.open(url, '_blank', 'noopener');
+}
 async function shareInvite(code) {
   const text = inviteText(code);
   if (navigator.share) {
@@ -1038,7 +1059,15 @@ async function loadInvites() {
       row.append(k, v);
       if (!i.used) {
         const acts = el('div', 'invite-actions');
-        const bShare = el('button', 'small', 'مشاركة الدعوة');
+        const phone = el('input', 'invite-phone');
+        phone.type = 'tel';
+        phone.inputMode = 'tel';
+        phone.autocomplete = 'tel';
+        phone.placeholder = 'رقم الموبايل: 01xxxxxxxxx أو +44…';
+        const bWa = el('button', 'small primary', 'إرسال الدعوة');
+        bWa.type = 'button';
+        bWa.addEventListener('click', () => sendInviteWhatsApp(i.code, phone));
+        const bShare = el('button', 'small', 'مشاركة');
         bShare.type = 'button';
         bShare.addEventListener('click', () => shareInvite(i.code));
         const bCopy = el('button', 'small ghost', 'نسخ الكود');
@@ -1047,7 +1076,7 @@ async function loadInvites() {
           const ok = await copyText(i.code);
           if (ok) toast('اتنسخ الكود'); else toastErr('مش عارف أنسخ، اكتب الكود بإيدك');
         });
-        acts.append(bShare, bCopy);
+        acts.append(phone, bWa, bShare, bCopy);
         row.append(acts);
       }
       box.append(row);
