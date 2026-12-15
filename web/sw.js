@@ -1,5 +1,5 @@
 /* Wisaal service worker: offline shell + incoming-call / message notifications */
-const CACHE = 'wisaal-v1';
+const CACHE = 'wisaal-v2';
 const SHELL = ['/', '/style.css', '/app.js', '/manifest.webmanifest', '/icons/icon-192.png'];
 
 self.addEventListener('install', (e) => {
@@ -11,11 +11,12 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.pathname.startsWith('/api/') || url.pathname === '/ws') return;
-  e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request).then((res) => {
+  // network first, so a new build reaches the phone on the next load; the cache is the offline fallback
+  e.respondWith(fetch(e.request).then((res) => {
     const copy = res.clone();
     caches.open(CACHE).then((c) => c.put(e.request, copy)).catch(() => {});
     return res;
-  }).catch(() => caches.match('/'))));
+  }).catch(() => caches.match(e.request).then((hit) => hit || caches.match('/'))));
 });
 
 self.addEventListener('push', (e) => {
