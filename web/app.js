@@ -1188,7 +1188,7 @@ $('#btnDeleteAccount').addEventListener('click', async () => {
 
 $('#btnLogout').addEventListener('click', () => { localStorage.removeItem('wisaal.token'); localStorage.removeItem('wisaal.user'); location.reload(); });
 $('#btnPush').addEventListener('click', async (e) => {
-  try { const out = await enablePush(); e.currentTarget.textContent = 'مفعّل (' + out.devices + ')'; pushState(); }
+  try { await enablePush(); e.currentTarget.textContent = 'مفعّل على الجهاز ده'; pushState(); toast('الإشعارات اتفعّلت على الجهاز ده'); }
   catch (err) { toastErr('الإشعارات: ' + err.message); }
 });
 $('#btnPushTest').addEventListener('click', async () => {
