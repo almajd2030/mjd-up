@@ -1074,8 +1074,8 @@ async function loadInvites() {
       const k = el('div', 'k', (i.label || 'بدون وصف') + (i.used ? ' · اتستخدم' : ' · متاح'));
       const v = el('div', 'v', i.code);
       row.append(k, v);
+      const acts = el('div', 'invite-actions');
       if (!i.used) {
-        const acts = el('div', 'invite-actions');
         const bShare = el('button', 'small', 'مشاركة');
         bShare.type = 'button';
         bShare.addEventListener('click', () => shareInvite(i.code));
@@ -1086,8 +1086,19 @@ async function loadInvites() {
           if (ok) toast('اتنسخ الكود'); else toastErr('مش عارف أنسخ، اكتب الكود بإيدك');
         });
         acts.append(bShare, bCopy);
-        row.append(acts);
       }
+      const bDel = el('button', 'small danger', 'حذف');
+      bDel.type = 'button';
+      bDel.addEventListener('click', async () => {
+        if (!confirm('أحذف الكود ' + i.code + '؟')) return;
+        try {
+          await api('/api/invites/' + encodeURIComponent(i.code), { method: 'DELETE' });
+          toast('اتحذف الكود');
+          loadInvites();
+        } catch (e) { toastErr(e.message || 'مش عارف أحذف الكود'); }
+      });
+      acts.append(bDel);
+      row.append(acts);
       box.append(row);
     }
   } catch (e) { toastErr(e.message); }
