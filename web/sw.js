@@ -1,5 +1,5 @@
 /* Wisaal service worker: offline shell + incoming-call / message notifications */
-const CACHE = 'wisaal-v2';
+const CACHE = 'wisaal-v3';
 const SHELL = ['/', '/style.css', '/app.js', '/manifest.webmanifest', '/icons/icon-192.png'];
 
 self.addEventListener('install', (e) => {

@@ -1,4 +1,5 @@
 'use strict';
+const BUILD = '20261215c';
 /* Wisaal prototype client: phone-number identity, private and group conversations,
    text / voice notes / video, WebRTC calls, web push. */
 const $ = (s) => document.querySelector(s);
@@ -1007,7 +1008,7 @@ async function enablePush() {
 }
 
 /* ---------------- settings ---------------- */
-$('#btnSettings').addEventListener('click', () => { $('#settingsSheet').hidden = false; loadProfile(); loadInvites(); pushState(); });
+$('#btnSettings').addEventListener('click', () => { $('#settingsSheet').hidden = false; loadProfile(); loadInvites(); pushState(); const b = $('#buildStamp'); if (b) b.textContent = BUILD; });
 $('#btnCloseSettings').addEventListener('click', () => { $('#settingsSheet').hidden = true; });
 /* ---------------- invite sharing ---------------- */
 function inviteText(code) {
