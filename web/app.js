@@ -981,6 +981,19 @@ async function registerSW() {
   if (!('serviceWorker' in navigator)) return;
   try { await navigator.serviceWorker.register('/sw.js'); } catch (e) { console.warn('sw', e); }
 }
+async function pushState() {
+  const el = $('#pushState');
+  if (!el) return null;
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) { el.textContent = 'المتصفح ده مش بيدعم الإشعارات'; return null; }
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription();
+    const perm = Notification.permission;
+    if (sub && perm === 'granted') { el.textContent = 'مفعّل — إشعارات ومكالمات على الجهاز ده'; return sub; }
+    el.textContent = perm === 'denied' ? 'مرفوض من إعدادات المتصفح' : 'مش مفعّل على الجهاز ده';
+    return null;
+  } catch (e) { el.textContent = 'مش قادر أقرأ الحالة'; return null; }
+}
 async function enablePush() {
   const reg = await navigator.serviceWorker.ready;
   const { publicKey } = await api('/api/vapid');
@@ -988,11 +1001,13 @@ async function enablePush() {
   if (perm !== 'granted') throw new Error('الإشعارات مرفوضة من إعدادات المتصفح');
   let sub = await reg.pushManager.getSubscription();
   if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64(publicKey) });
-  return api('/api/push/subscribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ subscription: sub }) });
+  const out = await api('/api/push/subscribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ subscription: sub }) });
+  pushState();
+  return out;
 }
 
 /* ---------------- settings ---------------- */
-$('#btnSettings').addEventListener('click', () => { $('#settingsSheet').hidden = false; loadProfile(); loadInvites(); });
+$('#btnSettings').addEventListener('click', () => { $('#settingsSheet').hidden = false; loadProfile(); loadInvites(); pushState(); });
 $('#btnCloseSettings').addEventListener('click', () => { $('#settingsSheet').hidden = true; });
 /* ---------------- invite sharing ---------------- */
 function inviteText(code) {
@@ -1173,7 +1188,7 @@ $('#btnDeleteAccount').addEventListener('click', async () => {
 
 $('#btnLogout').addEventListener('click', () => { localStorage.removeItem('wisaal.token'); localStorage.removeItem('wisaal.user'); location.reload(); });
 $('#btnPush').addEventListener('click', async (e) => {
-  try { const out = await enablePush(); e.currentTarget.textContent = 'مفعّل (' + out.devices + ')'; }
+  try { const out = await enablePush(); e.currentTarget.textContent = 'مفعّل (' + out.devices + ')'; pushState(); }
   catch (err) { toastErr('الإشعارات: ' + err.message); }
 });
 $('#btnPushTest').addEventListener('click', async () => {
@@ -1181,15 +1196,23 @@ $('#btnPushTest').addEventListener('click', async () => {
   catch (err) { toastErr(err.message); }
 });
 
-/* notification deep link: /?call=<id>&from=<uid>&conv=<id> */
+/* notification deep link: /?call=<id>&from=<uid>&conv=<id>&answer=1&decline=1 */
 (async function notificationLaunch() {
   const q = new URLSearchParams(location.search);
-  if (!S.token || !q.get('call')) return;
+  if (!S.token) return;
+  const callId = q.get('call');
+  const convId = q.get('conv');
+  if (!callId && !convId) return;
   try {
     await boot();
-    if (q.get('conv')) await openConversation(q.get('conv'));
-    toast('كانت فيه مكالمة واردة، السيرفر بيحاول يوصّلك بيها تاني');
-  } catch {}
+    if (convId) await openConversation(convId);
+    if (callId) {
+      if (q.get('decline')) { try { await endCall('رفضت من الإشعار', true); } catch (e) {} toast('رفضت المكالمة'); }
+      else if (q.get('answer')) toast('بفتح المكالمة…');
+      else toast('كانت فيه مكالمة واردة، السيرفر بيحاول يوصّلك بيها تاني');
+    }
+    history.replaceState(null, '', location.pathname);
+  } catch (e) { console.warn('launch', e); }
 })();
 
 boot();

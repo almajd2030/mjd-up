@@ -25,6 +25,9 @@ self.addEventListener('push', (e) => {
   const isCall = data.kind === 'incoming-call';
   const title = data.title || 'MJD Up';
   const body = data.body || 'رسالة جديدة';
+  const url = isCall
+    ? '/?call=' + encodeURIComponent(data.callId || '') + '&from=' + encodeURIComponent(data.from || '')
+    : (data.conversationId ? '/?conv=' + encodeURIComponent(data.conversationId) : '/');
   const opts = {
     body,
     tag: data.tag || (isCall ? 'call' : 'msg'),
@@ -33,16 +36,34 @@ self.addEventListener('push', (e) => {
     vibrate: isCall ? [900, 400, 900, 400, 900] : [200, 100, 200],
     icon: '/icons/icon-192.png',
     badge: '/icons/icon-192.png',
-    data: { callId: data.callId || null, from: data.from || null, url: isCall ? '/?call=' + encodeURIComponent(data.callId || '') + '&from=' + encodeURIComponent(data.from || '') : '/' },
+    data: { callId: data.callId || null, from: data.from || null, conversationId: data.conversationId || null, url },
   };
+  if (isCall) {
+    opts.actions = [
+      { action: 'answer', title: 'رد' },
+      { action: 'decline', title: 'رفض' },
+    ];
+  }
   e.waitUntil(self.registration.showNotification(title, opts));
 });
 
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  const target = (e.notification.data && e.notification.data.url) || '/';
+  const d = e.notification.data || {};
+  let target = d.url || '/';
+  if (e.action === 'answer') target = target + (target.indexOf('?') >= 0 ? '&' : '?') + 'answer=1';
+  else if (e.action === 'decline') target = target + (target.indexOf('?') >= 0 ? '&' : '?') + 'decline=1';
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
-    for (const c of list) { if ('focus' in c) { c.navigate(target); return c.focus(); } }
+    for (const c of list) {
+      if ('focus' in c) {
+        if ('navigate' in c) return c.navigate(target).then(() => c.focus());
+        return c.focus();
+      }
+    }
     return self.clients.openWindow(target);
   }));
+});
+
+self.addEventListener('pushsubscriptionchange', (e) => {
+  e.waitUntil(self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: e.oldSubscription && e.oldSubscription.options ? e.oldSubscription.options.applicationServerKey : undefined }).catch(() => null));
 });
