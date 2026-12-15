@@ -655,10 +655,15 @@ function renderPickList(box, multi) {
 }
 $('#btnNewChat').addEventListener('click', async () => {
   $('#newChatSheet').hidden = false;
+  const ph = $('#newChatPhone'); if (ph) ph.value = '';
+  const h = $('#newChatHint'); if (h) { h.hidden = true; h.textContent = ''; }
+  const ib = $('#newChatInviteBox'); if (ib) ib.hidden = true;
   renderPickList($('#directoryList'), false);
   await refresh();
   renderPickList($('#directoryList'), false);
 });
+$('#btnStartChat').addEventListener('click', startChatByNumber);
+$('#newChatPhone').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); startChatByNumber(); } });
 $('#btnCloseNewChat').addEventListener('click', () => { $('#newChatSheet').hidden = true; });
 $('#btnNewGroup').addEventListener('click', async () => {
   $('#groupName').value = '';
@@ -1017,6 +1022,7 @@ function normalisePhone(raw) {
   let s = String(raw || '').trim().replace(/[\s\-().\u200e\u200f]/g, '');
   if (!s || /[^\d+]/.test(s)) return null;
   if (/^01[0125]\d{8}$/.test(s)) return '20' + s.slice(1);      // Egyptian mobile typed the local way
+  if (/^1[0125]\d{8}$/.test(s)) return '20' + s;                // Egyptian mobile without the leading zero
   if (s.startsWith('+')) s = s.slice(1);
   else if (s.startsWith('00')) s = s.slice(2);
   else if (s.startsWith('0')) return null;                      // a local number that is not an Egyptian mobile
@@ -1024,30 +1030,69 @@ function normalisePhone(raw) {
   if (/^0+$/.test(s)) return null;
   return s;
 }
-async function sendInviteWhatsApp() {
-  const input = $('#invitePhone');
-  const btn = $('#btnInviteSend');
-  const digits = normalisePhone(input && input.value);
-  if (!digits) {
-    toastErr('الرقم مش واضح. اكتبه بالشكل ده: 01012345678 أو بمفتاح الدولة: +201012345678');
-    if (input) input.focus();
-    return;
-  }
-  if (btn) btn.disabled = true;
+const badNumberMsg = 'الرقم مش واضح. اكتبه بالشكل ده: 01012345678 أو بمفتاح الدولة: +201012345678';
+async function makeInviteAndSend(digits) {
   try {
     const out = await api('/api/invites', {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ label: 'دعوة واتساب', ttlHours: 72 })
     });
     const code = out.invite.code;
-    if (input) input.value = '';
     loadInvites();
     const url = 'https://wa.me/' + digits + '?text=' + encodeURIComponent(inviteText(code));
     window.open(url, '_blank', 'noopener');
+    return code;
   } catch (e) {
     toastErr(e.message || 'مش عارف أعمل كود دعوة دلوقتي');
+    return null;
+  }
+}
+async function sendInviteWhatsApp() {
+  const input = $('#invitePhone');
+  const btn = $('#btnInviteSend');
+  const digits = normalisePhone(input && input.value);
+  if (!digits) { toastErr(badNumberMsg); if (input) input.focus(); return; }
+  if (btn) btn.disabled = true;
+  try {
+    const code = await makeInviteAndSend(digits);
+    if (code && input) input.value = '';
   } finally {
     if (btn) btn.disabled = false;
+  }
+}
+async function startChatByNumber() {
+  const input = $('#newChatPhone');
+  const hint = $('#newChatHint');
+  const inviteBox = $('#newChatInviteBox');
+  const digits = normalisePhone(input && input.value);
+  if (hint) hint.hidden = true;
+  if (inviteBox) inviteBox.hidden = true;
+  if (!digits) { toastErr(badNumberMsg); if (input) input.focus(); return; }
+  const mine = normalisePhone(S.user && S.user.phone);
+  if (mine && digits === mine) { toastErr('ده رقمك إنت. اكتب رقم حد تاني.'); if (input) input.focus(); return; }
+  await refresh();
+  const hit = S.directory.find((u) => normalisePhone(u.phone) === digits);
+  if (hit) {
+    if (input) input.value = '';
+    return startDirect(hit.id);
+  }
+  const canInvite = !!(S.user && S.user.isAdmin);
+  if (hint) {
+    hint.hidden = false;
+    hint.textContent = canInvite
+      ? 'الرقم ده مش مسجل على التطبيق لسه. تحب تبعتهوله دعوة على واتساب؟'
+      : 'الرقم ده مش مسجل على التطبيق لسه. التسجيل بدعوة، فاطلب من الأدمن يبعتهاله.';
+  }
+  if (inviteBox) {
+    if (!canInvite) { inviteBox.hidden = true; return; }
+    inviteBox.hidden = false;
+    const btn = $('#btnInviteFromSheet');
+    if (btn) btn.onclick = async () => {
+      btn.disabled = true;
+      const code = await makeInviteAndSend(digits);
+      btn.disabled = false;
+      if (code && hint) hint.textContent = 'الكود ' + code + ' اتعمل وواتساب اتفتح. لما يسجّل هيظهر هنا في اللستة.';
+    };
   }
 }
 $('#btnInviteSend').addEventListener('click', sendInviteWhatsApp);

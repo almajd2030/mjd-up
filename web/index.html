@@ -164,7 +164,14 @@
   <div class="sheet-card">
     <div class="sheet-grip"></div>
     <h3>محادثة خاصة جديدة</h3>
-    <p class="sheet-note">المحادثة بينك وبين اللي تختاره بس — السيرفر بيرفض أي حد تاني يقراها.</p>
+    <p class="sheet-note">اكتب رقم اللي عايز تكلمه. المحادثة بينك وبينه بس — السيرفر بيرفض أي حد تاني يقراها.</p>
+    <div class="invite-send">
+      <input id="newChatPhone" class="invite-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01012345678 أو +201012345678">
+      <button id="btnStartChat" class="small primary" type="button">ابدأ المحادثة</button>
+    </div>
+    <p id="newChatHint" class="sheet-note" hidden></p>
+    <div id="newChatInviteBox" hidden><button id="btnInviteFromSheet" class="small primary" type="button">ابعتله دعوة</button></div>
+    <p class="sheet-note">أو اختار من اللي مسجلين:</p>
     <div id="directoryList" class="picklist"></div>
     <button id="btnCloseNewChat" class="primary">إلغاء</button>
   </div>

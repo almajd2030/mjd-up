@@ -47,14 +47,22 @@
   async function publishKeys() {
     const bundle = E().publicBundle(S.identity);
     const mine = await S.api('/api/keys/me').catch(() => null);
-    if (mine && mine.registered && mine.oneTimePreKeys >= 5) return { skipped: true };
+    // The server may already hold keys for this account from another device or an older install.
+    // If they are not this device's identity, this device could never read anything addressed to the
+    // account, so publish our own bundle instead of silently staying broken.
+    let publishedSame = false;
     if (mine && mine.registered) {
+      const own = await S.api('/api/keys/' + encodeURIComponent(S.userId)).catch(() => null);
+      publishedSame = !!(own && own.identityKey === bundle.identityKey);
+    }
+    if (mine && mine.registered && publishedSame && mine.oneTimePreKeys >= 5) return { skipped: true };
+    if (mine && mine.registered && publishedSame) {
       const made = E().newOneTimePreKeys(S.identity, 20);
       await S.api('/api/keys/opk', { method: 'POST', body: { oneTimePreKeys: made } });
       return { replenished: made.length };
     }
     await S.api('/api/keys', { method: 'POST', body: bundle });
-    return { registered: true, opks: bundle.oneTimePreKeys.length };
+    return { registered: true, replacedOtherDevice: !!(mine && mine.registered), opks: bundle.oneTimePreKeys.length };
   }
 
   async function bundleFor(peerId, refresh) {
