@@ -482,11 +482,11 @@ const requestHandler = async (req, res) => {
               for (const other of c.members) sendTo(other, { type: 'conversation-update', conversation: conversationView(c, other) });
             }
           } else {
-            // A direct chat is kept so the other person still has their own messages. It is marked
-            // as a closed thread rather than deleted.
-            c.departed = uid;
-            c.lastChange = now();
-            for (const other of c.members) sendTo(other, { type: 'conversation-update', conversation: conversationView(c, other) });
+            // A direct chat cannot exist with one member, so it goes with the account, and the other
+            // person's list drops the row instead of keeping an empty shell of a deleted account.
+            db.messages = db.messages.filter((m) => m.conversationId !== cid);
+            delete db.conversations[cid];
+            for (const other of c.members) sendTo(other, { type: 'conversation-update' });
           }
         }
         for (const [tok, owner] of Object.entries(db.sessions)) if (owner === uid) delete db.sessions[tok];
