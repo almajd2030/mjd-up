@@ -266,4 +266,5 @@ details summary{color:var(--muted);font-size:12.5px;cursor:pointer;margin-bottom
   border:1px solid rgba(34,211,238,.3);padding:5px 10px;border-radius:10px}
 
 .invite-actions{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
-.invite-actions input.invite-phone{flex:1 1 100%;min-width:0;direction:ltr;text-align:left;font-size:13px;padding:9px 10px}
+.invite-send{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.invite-send input.invite-phone{flex:1 1 150px;min-width:0;direction:ltr;text-align:left;font-size:13px;padding:9px 10px}

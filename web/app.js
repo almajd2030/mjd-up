@@ -992,9 +992,9 @@ $('#btnCloseSettings').addEventListener('click', () => { $('#settingsSheet').hid
 /* ---------------- invite sharing ---------------- */
 function inviteText(code) {
   const link = location.origin + '/';
-  return 'دعوة لتطبيق MJD Up\n\n'
-    + 'افتح اللينك ده من موبايلك واختار «حساب جديد»:\n' + link + '\n\n'
-    + 'وفي خانة «كود الدعوة» اكتب الكود ده:\n' + code + '\n\n'
+  return 'أهلاً، دي دعوة لتطبيق MJD Up للمحادثات.\n\n'
+    + 'افتح اللينك ده من موبايلك: ' + link + '\n'
+    + 'واختار «حساب جديد»، وحط كود الدعوة ده: ' + code + '\n\n'
     + 'الكود بيشتغل مرة واحدة بس.';
 }
 async function copyText(s) {
@@ -1024,16 +1024,33 @@ function normalisePhone(raw) {
   if (/^0+$/.test(s)) return null;
   return s;
 }
-function sendInviteWhatsApp(code, phoneInput) {
-  const digits = normalisePhone(phoneInput && phoneInput.value);
+async function sendInviteWhatsApp() {
+  const input = $('#invitePhone');
+  const btn = $('#btnInviteSend');
+  const digits = normalisePhone(input && input.value);
   if (!digits) {
     toastErr('الرقم مش واضح. اكتبه بالشكل ده: 01012345678 أو بمفتاح الدولة: +201012345678');
-    if (phoneInput) phoneInput.focus();
+    if (input) input.focus();
     return;
   }
-  const url = 'https://wa.me/' + digits + '?text=' + encodeURIComponent(inviteText(code));
-  window.open(url, '_blank', 'noopener');
+  if (btn) btn.disabled = true;
+  try {
+    const out = await api('/api/invites', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ label: 'دعوة واتساب', ttlHours: 72 })
+    });
+    const code = out.invite.code;
+    if (input) input.value = '';
+    loadInvites();
+    const url = 'https://wa.me/' + digits + '?text=' + encodeURIComponent(inviteText(code));
+    window.open(url, '_blank', 'noopener');
+  } catch (e) {
+    toastErr(e.message || 'مش عارف أعمل كود دعوة دلوقتي');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
 }
+$('#btnInviteSend').addEventListener('click', sendInviteWhatsApp);
 async function shareInvite(code) {
   const text = inviteText(code);
   if (navigator.share) {
@@ -1059,14 +1076,6 @@ async function loadInvites() {
       row.append(k, v);
       if (!i.used) {
         const acts = el('div', 'invite-actions');
-        const phone = el('input', 'invite-phone');
-        phone.type = 'tel';
-        phone.inputMode = 'tel';
-        phone.autocomplete = 'tel';
-        phone.placeholder = 'رقم الموبايل: 01xxxxxxxxx أو +44…';
-        const bWa = el('button', 'small primary', 'إرسال الدعوة');
-        bWa.type = 'button';
-        bWa.addEventListener('click', () => sendInviteWhatsApp(i.code, phone));
         const bShare = el('button', 'small', 'مشاركة');
         bShare.type = 'button';
         bShare.addEventListener('click', () => shareInvite(i.code));
@@ -1076,7 +1085,7 @@ async function loadInvites() {
           const ok = await copyText(i.code);
           if (ok) toast('اتنسخ الكود'); else toastErr('مش عارف أنسخ، اكتب الكود بإيدك');
         });
-        acts.append(phone, bWa, bShare, bCopy);
+        acts.append(bShare, bCopy);
         row.append(acts);
       }
       box.append(row);

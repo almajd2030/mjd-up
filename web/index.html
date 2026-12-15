@@ -216,8 +216,12 @@
     </div>
     <div id="adminBlock" class="prof" hidden>
       <h4>دعوات التجربة</h4>
-      <p class="sheet-note">التسجيل بدعوة بس. كل كود بيتستخدم مرة واحدة.</p>
-      <div class="row"><span>كود جديد</span><button id="btnMakeInvite" class="small">إنشاء كود</button></div>
+      <p class="sheet-note">التسجيل بدعوة بس. اكتب رقم الموبايل وابعت الدعوة، والكود بيتعمل لوحده.</p>
+      <div class="invite-send">
+        <input id="invitePhone" class="invite-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="رقم الموبايل: 01xxxxxxxxx أو +44…">
+        <button id="btnInviteSend" class="small primary" type="button">إرسال الدعوة</button>
+      </div>
+      <div class="row"><span>كود من غير رقم</span><button id="btnMakeInvite" class="small" type="button">إنشاء كود</button></div>
       <div id="inviteList" class="picklist small-list"></div>
     </div>
     <div class="prof">
