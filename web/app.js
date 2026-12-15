@@ -989,6 +989,39 @@ async function enablePush() {
 /* ---------------- settings ---------------- */
 $('#btnSettings').addEventListener('click', () => { $('#settingsSheet').hidden = false; loadProfile(); loadInvites(); });
 $('#btnCloseSettings').addEventListener('click', () => { $('#settingsSheet').hidden = true; });
+/* ---------------- invite sharing ---------------- */
+function inviteText(code) {
+  const link = location.origin + '/';
+  return 'دعوة لتطبيق MJD Up\n\n'
+    + 'افتح اللينك ده من موبايلك واختار «حساب جديد»:\n' + link + '\n\n'
+    + 'وفي خانة «كود الدعوة» اكتب الكود ده:\n' + code + '\n\n'
+    + 'الكود بيشتغل مرة واحدة بس.';
+}
+async function copyText(s) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(s); return true; }
+  } catch (e) { /* fall through to the textarea path */ }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = s;
+    ta.setAttribute('readonly', 'readonly');
+    ta.style.position = 'fixed'; ta.style.top = '-1000px'; ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch (e) { return false; }
+}
+async function shareInvite(code) {
+  const text = inviteText(code);
+  if (navigator.share) {
+    try { await navigator.share({ title: 'دعوة MJD Up', text }); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  const ok = await copyText(text);
+  if (ok) toast('اتنسخ نص الدعوة، ابعته لأي حد'); else toastErr('مش عارف أنسخ، اكتب الكود بإيدك');
+}
 async function loadInvites() {
   const block = $('#adminBlock');
   if (!S.user || !S.user.isAdmin) { block.hidden = true; return; }
@@ -1003,6 +1036,20 @@ async function loadInvites() {
       const k = el('div', 'k', (i.label || 'بدون وصف') + (i.used ? ' · اتستخدم' : ' · متاح'));
       const v = el('div', 'v', i.code);
       row.append(k, v);
+      if (!i.used) {
+        const acts = el('div', 'invite-actions');
+        const bShare = el('button', 'small', 'مشاركة الدعوة');
+        bShare.type = 'button';
+        bShare.addEventListener('click', () => shareInvite(i.code));
+        const bCopy = el('button', 'small ghost', 'نسخ الكود');
+        bCopy.type = 'button';
+        bCopy.addEventListener('click', async () => {
+          const ok = await copyText(i.code);
+          if (ok) toast('اتنسخ الكود'); else toastErr('مش عارف أنسخ، اكتب الكود بإيدك');
+        });
+        acts.append(bShare, bCopy);
+        row.append(acts);
+      }
       box.append(row);
     }
   } catch (e) { toastErr(e.message); }
